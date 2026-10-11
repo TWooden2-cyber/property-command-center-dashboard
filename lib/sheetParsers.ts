@@ -4,6 +4,7 @@ import {
   type DashboardBlock,
   type DashboardBlockRow,
   type DashboardRangeKey,
+  type DashboardStatusQueueRecord,
   type CalendarFollowUpRecord,
   type CommandCenterData,
   type KpiMetric,
@@ -412,6 +413,41 @@ export function parseUtilities(snapshot: WorkbookSnapshot): UtilityRecord[] {
     });
 }
 
+export function parseDashboardStatusQueue(snapshot: WorkbookSnapshot): DashboardStatusQueueRecord[] {
+  return rows(snapshot, "Dashboard Status Queue")
+    .filter((row) =>
+      hasAnyValue(row, [
+        "Status ID",
+        "Agent Lane",
+        "Status Item",
+        "What Needs To Happen",
+        "Current Status",
+        "Dashboard Action"
+      ])
+    )
+    .map((row, index) => {
+      const statusId = pick(row, ["Status ID", "ID", "Queue ID"]) || rowId("Dashboard Status Queue", index, row);
+
+      return {
+        id: statusId || rowId("Dashboard Status Queue", index, row),
+        statusId,
+        lastChecked: pick(row, ["Last Checked", "Checked At", "Timestamp"]),
+        priority: pick(row, ["Priority"]) || "Normal",
+        agentLane: pick(row, ["Agent Lane", "Lane", "Agent"]),
+        statusItem: pick(row, ["Status Item", "Item", "Summary"]),
+        whatNeedsToHappen: pick(row, ["What Needs To Happen", "What Needs to Happen", "Next Action", "Action Needed"]),
+        approvalNeeded: pick(row, ["Approval Needed?", "Approval Needed", "Owner Approval Needed"]) || "No",
+        currentStatus: pick(row, ["Current Status", "Status"]) || "Open",
+        sourceEvidence: pick(row, ["Source / Evidence", "Source", "Evidence"]),
+        dueFollowUp: pick(row, ["Due / Follow-Up", "Due", "Follow-Up", "Follow Up", "Next Follow-Up"]),
+        dashboardAction: pick(row, ["Dashboard Action", "Dashboard Update"]),
+        ownerDecision: pick(row, ["Owner Decision", "Decision"]),
+        nextCheck: pick(row, ["Next Check", "Next Review"]),
+        notes: pick(row, ["Notes"])
+      };
+    });
+}
+
 function findMetric(rowsToSearch: RawSheetRow[], labels: string[]): number {
   for (const row of rowsToSearch) {
     const entries = Object.entries(row);
@@ -455,6 +491,7 @@ export function parseWorkbook(snapshot: WorkbookSnapshot): CommandCenterData {
   const adminTasks = parseAdminTasks(snapshot);
   const calendarFollowUps = parseCalendarFollowUps(snapshot);
   const utilities = parseUtilities(snapshot);
+  const dashboardStatusQueue = parseDashboardStatusQueue(snapshot);
 
   const scheduledRent = sumFinite(rentCollection.map((row) => row.rentDue));
   const rentCollected = sumFinite(rentCollection.map((row) => row.amountPaid));
@@ -533,6 +570,7 @@ export function parseWorkbook(snapshot: WorkbookSnapshot): CommandCenterData {
       warnings
     },
     dashboardBlocks,
+    dashboardStatusQueue,
     rentCollection,
     noticesEvictions,
     maintenance,

@@ -182,6 +182,24 @@ tabs["Utilities"] = tab("Utilities", [
     Notes: "Sample usage spike alert."
   }
 ]);
+tabs["Dashboard Status Queue"] = tab("Dashboard Status Queue", [
+  {
+    "Status ID": "DSQ-LOCAL-001",
+    "Last Checked": "2026-05-21",
+    Priority: "High",
+    "Agent Lane": "Dashboard and Governance",
+    "Status Item": "Local sample dashboard queue",
+    "What Needs To Happen": "Confirm live Dashboard Status Queue is connected in production.",
+    "Approval Needed?": "No",
+    "Current Status": "Build Needed",
+    "Source / Evidence": "Local sample workbook",
+    "Due / Follow-Up": "Next dashboard verification",
+    "Dashboard Action": "Show this queue on the owner overview",
+    "Owner Decision": "",
+    "Next Check": "",
+    Notes: "Local-only sample row."
+  }
+]);
 
 export const sampleWorkbookSnapshot: WorkbookSnapshot = {
   tabs,

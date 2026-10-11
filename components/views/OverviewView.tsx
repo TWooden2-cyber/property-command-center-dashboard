@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
 import { AlertTriangle, CheckCircle2, FolderKanban, ShieldCheck, TrendingUp } from "lucide-react";
+import { DataTable, type DataTableColumn } from "@/components/DataTable";
 import { EmptyState } from "@/components/DataState";
 import { SheetsSourcePanel } from "@/components/SheetsSourcePanel";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -27,10 +28,11 @@ import {
 } from "@/lib/propertyCommandCenterData";
 import { useSheetsView } from "@/components/views/useSheetsView";
 import type { GoogleProductStatus } from "@/types/googleProducts";
-import type { DashboardBlock, KpiMetric, OverviewData, RiskItem } from "@/types/sheets";
+import type { DashboardBlock, DashboardStatusQueueRecord, KpiMetric, OverviewData, RiskItem } from "@/types/sheets";
 
 type OverviewPayload = OverviewData & {
   dashboardBlocks: Record<string, DashboardBlock>;
+  dashboardStatusQueue: DashboardStatusQueueRecord[];
 };
 
 type Kpi = {
@@ -279,6 +281,56 @@ function LiveMoneyChart({ kpis }: { kpis: KpiMetric[] }) {
           </div>
         ))}
       </div>
+    </section>
+  );
+}
+
+function statusQueueOpen(row: DashboardStatusQueueRecord) {
+  const status = `${row.currentStatus} ${row.ownerDecision}`.toLowerCase();
+  return !["complete", "completed", "closed", "resolved", "approved and complete"].some((term) => status.includes(term));
+}
+
+function DashboardStatusQueuePanel({ rows }: { rows: DashboardStatusQueueRecord[] }) {
+  const activeRows = rows.filter(statusQueueOpen);
+  const approvalRows = activeRows.filter((row) => row.approvalNeeded.toLowerCase().includes("yes") || row.currentStatus.toLowerCase().includes("owner"));
+  const highPriorityRows = activeRows.filter((row) => ["high", "critical", "emergency"].some((term) => row.priority.toLowerCase().includes(term)));
+  const columns: DataTableColumn<DashboardStatusQueueRecord>[] = [
+    { key: "priority", header: "Priority", render: (row) => <StatusBadge label={row.priority} /> },
+    { key: "lane", header: "Agent Lane", render: (row) => row.agentLane || "Unassigned" },
+    { key: "item", header: "Status Item", render: (row) => row.statusItem || row.statusId },
+    { key: "status", header: "Current Status", render: (row) => <StatusBadge label={row.currentStatus} /> },
+    { key: "needed", header: "What Needs To Happen", render: (row) => row.whatNeedsToHappen || "Review PMOS queue item" },
+    { key: "due", header: "Due / Follow-Up", render: (row) => row.dueFollowUp || row.nextCheck || "Not set" }
+  ];
+
+  return (
+    <section className="section-block dashboard-status-queue-panel">
+      <div className="section-heading">
+        <div>
+          <p className="eyebrow">Agent Workflow Status</p>
+          <h2>PMOS Status Queue</h2>
+        </div>
+        <StatusBadge label={`${activeRows.length} active`} />
+      </div>
+      <div className="cause-grid dashboard-status-summary-grid">
+        <article>
+          <AlertTriangle size={17} aria-hidden />
+          <p>{approvalRows.length} item{approvalRows.length === 1 ? "" : "s"} need owner review before the agents can take the next action.</p>
+        </article>
+        <article>
+          <ShieldCheck size={17} aria-hidden />
+          <p>{highPriorityRows.length} high-priority item{highPriorityRows.length === 1 ? "" : "s"} are waiting in the workflow queue.</p>
+        </article>
+        <article>
+          <FolderKanban size={17} aria-hidden />
+          <p>Agents update this queue first. Approved tasks then update the real PMOS system.</p>
+        </article>
+      </div>
+      {activeRows.length ? (
+        <DataTable rows={activeRows} columns={columns} />
+      ) : (
+        <EmptyState title="No active PMOS status queue items." message="The Dashboard Status Queue tab is connected, but no open owner review items are currently listed." />
+      )}
     </section>
   );
 }
@@ -705,6 +757,7 @@ export function OverviewView() {
           </section>
 
           <LiveBlufBrief data={data ?? undefined} />
+          <DashboardStatusQueuePanel rows={data?.dashboardStatusQueue ?? []} />
           <CommandStaffBrief data={data ?? undefined} />
 
           {isLive ? <LiveMoneyChart kpis={data?.kpis ?? []} /> : null}

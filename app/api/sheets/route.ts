@@ -37,6 +37,7 @@ function selectView(data: ReturnType<typeof parseWorkbook>, view: SheetsView) {
     case "overview":
       return {
         ...data.overview,
+        dashboardStatusQueue: data.dashboardStatusQueue,
         dashboardBlocks: {
           summary: data.dashboardBlocks.summary,
           metrics: data.dashboardBlocks.metrics,

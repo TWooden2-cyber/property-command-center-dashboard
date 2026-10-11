@@ -13,7 +13,8 @@ export const SOURCE_TABS = [
   "Property Manager Reports",
   "Expense Import Summary",
   "Section 8 HAP Payments",
-  "Utilities"
+  "Utilities",
+  "Dashboard Status Queue"
 ] as const;
 
 export type SourceTabName = (typeof SOURCE_TABS)[number];
@@ -334,9 +335,28 @@ export type UtilityRecord = {
   dashboardInclude: string;
 };
 
+export type DashboardStatusQueueRecord = {
+  id: string;
+  statusId: string;
+  lastChecked: string;
+  priority: string;
+  agentLane: string;
+  statusItem: string;
+  whatNeedsToHappen: string;
+  approvalNeeded: string;
+  currentStatus: string;
+  sourceEvidence: string;
+  dueFollowUp: string;
+  dashboardAction: string;
+  ownerDecision: string;
+  nextCheck: string;
+  notes: string;
+};
+
 export type CommandCenterData = {
   overview: OverviewData;
   dashboardBlocks: Record<DashboardRangeKey, DashboardBlock>;
+  dashboardStatusQueue: DashboardStatusQueueRecord[];
   rentCollection: RentRecord[];
   noticesEvictions: NoticeRecord[];
   maintenance: MaintenanceRecord[];

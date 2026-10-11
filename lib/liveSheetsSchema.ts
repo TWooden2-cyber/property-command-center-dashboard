@@ -45,6 +45,10 @@ export const LIVE_SHEET_SCHEMA = [
     columns: ["Month", "Property", "Utility Type", "Provider", "Total Cost", "Due Date", "Payment Status", "Review Status"]
   },
   {
+    tab: "Dashboard Status Queue",
+    columns: ["Status ID", "Last Checked", "Priority", "Agent Lane", "Status Item", "What Needs To Happen", "Approval Needed?", "Current Status"]
+  },
+  {
     tab: "Lease Violations",
     columns: ["Date", "Property", "Unit", "Tenant", "Violation Type", "Description", "Status", "Notes"]
   },

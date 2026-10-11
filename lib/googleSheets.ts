@@ -499,6 +499,7 @@ function buildRefreshWorkbookLiveTabs(refreshTabs: Record<string, LiveSheetRead 
   const maintenanceRows = liveRows(refreshTabs, "Maintenance Comms");
   const followUpRows = liveRows(refreshTabs, "Open Follow Ups");
   const utilityRows = liveRows(refreshTabs, "Utilities");
+  const dashboardStatusQueueRows = liveRows(refreshTabs, "Dashboard Status Queue");
   const generatedAt = new Date().toISOString();
   const courtneyProperty = valueByLabel(courtneyRows, "Property") || "COURTNEY3103, 3103 Courtney Lane, Killeen TX";
   const courtneyUnits = ["A", "B", "C", "D"].map((unit) => {
@@ -651,6 +652,15 @@ function buildRefreshWorkbookLiveTabs(refreshTabs: Record<string, LiveSheetRead 
               "Review Status": "Only remaining planned cleanup item before final refresh closeout."
             }
           ]
+    },
+    "Dashboard Status Queue": {
+      tab: "Dashboard Status Queue",
+      ok: true,
+      empty: dashboardStatusQueueRows.length === 0,
+      headers: dashboardStatusQueueRows.length
+        ? Array.from(new Set(dashboardStatusQueueRows.flatMap((row) => Object.keys(row))))
+        : ["Status ID", "Last Checked", "Priority", "Agent Lane", "Status Item", "What Needs To Happen", "Approval Needed?", "Current Status"],
+      rows: dashboardStatusQueueRows
     },
     "Notices & Evictions": {
       tab: "Notices & Evictions",
@@ -1045,6 +1055,25 @@ function buildLegacyTabsFromLive(liveTabs: Record<string, LiveSheetRead | undefi
       Notes: pickLive(row, "notes", "Notes", "nextAction", "Next Action")
     }))
   );
+  tabs["Dashboard Status Queue"] = legacyTab(
+    "Dashboard Status Queue",
+    liveRows(liveTabs, "Dashboard Status Queue").map((row) => ({
+      "Status ID": pickLive(row, "Status ID", "ID", "Queue ID"),
+      "Last Checked": pickLive(row, "Last Checked", "Checked At", "Timestamp"),
+      Priority: pickLive(row, "Priority"),
+      "Agent Lane": pickLive(row, "Agent Lane", "Lane", "Agent"),
+      "Status Item": pickLive(row, "Status Item", "Item", "Summary"),
+      "What Needs To Happen": pickLive(row, "What Needs To Happen", "What Needs to Happen", "Next Action", "Action Needed"),
+      "Approval Needed?": pickLive(row, "Approval Needed?", "Approval Needed", "Owner Approval Needed"),
+      "Current Status": pickLive(row, "Current Status", "Status"),
+      "Source / Evidence": pickLive(row, "Source / Evidence", "Source", "Evidence"),
+      "Due / Follow-Up": pickLive(row, "Due / Follow-Up", "Due", "Follow-Up", "Follow Up", "Next Follow-Up"),
+      "Dashboard Action": pickLive(row, "Dashboard Action", "Dashboard Update"),
+      "Owner Decision": pickLive(row, "Owner Decision", "Decision"),
+      "Next Check": pickLive(row, "Next Check", "Next Review"),
+      Notes: pickLive(row, "Notes")
+    }))
+  );
   tabs["Admin Task Log"] = legacyTab(
     "Admin Task Log",
     liveRows(liveTabs, "Admin Task Log").map((row) => ({
@@ -1182,7 +1211,7 @@ export async function getWorkbookSnapshot(): Promise<WorkbookSnapshot> {
   const isRefreshWorkbook = detected.has("Owner Summary") && detected.has("228 RentRedi Rent Roll") && detected.has("Maintenance Comms") && detected.has("Open Follow Ups");
 
   if (isRefreshWorkbook) {
-    const refreshSourceTabs = ["Owner Summary", "228 RentRedi Rent Roll", "Courtney ARTI", "Maintenance Comms", "Open Follow Ups", "Utilities"];
+    const refreshSourceTabs = ["Owner Summary", "228 RentRedi Rent Roll", "Courtney ARTI", "Maintenance Comms", "Open Follow Ups", "Utilities", "Dashboard Status Queue"];
     const refreshTabs: Record<string, LiveSheetRead | undefined> = {};
 
     for (const tab of refreshSourceTabs) {
