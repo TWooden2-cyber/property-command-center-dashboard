@@ -28,3 +28,12 @@ export function adjust(b:Baseline, changes:Changes) {
   const net=rent+b.otherIncome-b.expenses-read("mortgage",b.mortgage)-read("utilities",b.utilities)-read("extra",0);
   return rate<=10000 && Number.isSafeInteger(net) ? {rent,net} : null;
 }
+
+export function afterPayoff(b:Baseline, installment:number|null) {
+  if (!validBaseline(b) || installment===null || !Number.isSafeInteger(installment) ||
+      installment<=0 || installment>b.expenses) return null;
+  // Remove only the installment component already embedded in other operating costs.
+  const operating=b.expenses-installment+b.utilities;
+  const net=b.rent+b.otherIncome-operating-b.mortgage;
+  return {operating,net};
+}

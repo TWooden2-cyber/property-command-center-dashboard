@@ -1,3 +1,4 @@
+import { CourtneyPayoff } from "./CourtneyPayoff";
 import Link from "next/link";
 import { getCashFeed } from "@/lib/cashFeed";
 import { addresses, headings, measures, money, portfolio } from "@/lib/cashMath";
@@ -39,13 +40,15 @@ export async function CashPanel({utilities=false}:{utilities?:boolean}) {
   return <div className={s.page+" "+ui.wrap} id="monthly-cash">
     <header className={s.head}>
       <div><span className={s.eyebrow}>Finance · {edition} ET</span><h2>{title}</h2></div>
-      <Link href="/utilities#utility-estimates">Utility estimates and coverage</Link>
+      <div className={s.filters}><a href="#courtney-payoff">Courtney AC payoff ↓</a>
+        <Link href="/utilities#utility-estimates">Utility estimates and coverage</Link></div>
     </header>
     <div className={s.grid}>{properties.map((property,i)=><section key={property}>
       <h3>{property}</h3><p>Estimated take-home · occupied</p>
       <strong>{money(scenarios[0].byProperty[i].net)}</strong>
       <span>Stabilized · {money(scenarios[1].byProperty[i].net)}</span>
     </section>)}</div>
+    <CourtneyPayoff feed={feed} />
     <section>
       <h3>Recorded results</h3>
       <p>Compare the periods and evidence before using these figures. Missing amounts are shown as a dash.</p>

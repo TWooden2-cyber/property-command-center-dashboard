@@ -48,3 +48,12 @@ for(const [i,idx,amount] of [[1,13,200.003],[2,13,100],[3,13,""],[4,3,"other"],[
   assert.equal(parseCashFeed(copy,now),null);
 }
 console.log("Passed session, verified basis, precision, missing input, duplicate, totals, utilities and scenario checks.");
+assert.equal(math.afterPayoff(base,1000).net,25);
+assert.equal(math.afterPayoff(base,1000).operating,6500);
+assert.equal(base.net,-975);
+for (const amount of [null,0,0.5,-100,3501]) assert.equal(math.afterPayoff(base,amount),null);
+const payload=item("Assumptions",math.addresses[1],"",10);
+payload[6]="Courtney HVAC installment adjustment";
+assert.equal(parseCashFeed([...rows,payload],now).scenarios[0].byProperty[1].net,-975);
+assert.equal(parseCashFeed([...rows,payload,payload],now),null);
+console.log("Passed AC adjustment, unchanged source costs and duplicate controls.");
