@@ -1,3 +1,4 @@
+import { CashPanel } from "@/components/CashPanel";
 import { PropertyUpdates } from "@/components/PropertyUpdates";
 import "server-only";
 import { unstable_noStore as noStore } from "next/cache";
@@ -20,6 +21,7 @@ export default async function UtilitiesPage() {
   ]);
   return (
     <LuxuryShell title="Utilities" subtitle="Service costs, usage and payment follow-up">
+      <CashPanel utilities />
       <PropertyUpdates department="Utilities" />
       <UtilitiesView data={parseUtilities(history, accounts)} />
     </LuxuryShell>

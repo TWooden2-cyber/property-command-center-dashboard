@@ -1,3 +1,4 @@
+import { CashPanel } from "@/components/CashPanel";
 import { requireOwnerSession } from "@/lib/auth";
 import { LuxuryShell } from "@/components/LuxuryShell";
 import { formatCurrency, toNumber } from "@/lib/formatters";
@@ -67,6 +68,7 @@ export default async function ExpensesPage() {
   return (
     <LuxuryShell title="Expenses / NOI" subtitle="Read-only operating expense and NOI review">
       <div className="command-page">
+        <CashPanel />
         <PropertyUpdates department="Expenses" />
         <section className="section-block">
           <h2>Imported expense records</h2>

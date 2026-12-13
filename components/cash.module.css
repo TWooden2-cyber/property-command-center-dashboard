@@ -1,0 +1,14 @@
+.wrap {margin-bottom:24px}
+.wrap summary {cursor:pointer;padding-block:10px;font-weight:600}
+.wrap details+details {border-top:1px solid var(--line)}
+.wrap fieldset {padding:16px;min-width:0;border-radius:12px;border:1px solid var(--line)}
+.wrap legend {padding:0 6px;color:var(--gold-soft)}
+.wrap input,.wrap button {font:inherit;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px;background:var(--charcoal)}
+.wrap input {display:block;width:100%;min-width:0;margin-top:5px;font-size:16px}
+.wrap button {cursor:pointer;color:var(--gold-soft);align-self:flex-end}
+.wrap input::placeholder {color:var(--muted);opacity:1}
+.fields {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(138px,100%),1fr));gap:12px;margin:16px 0}
+.scenario>div:last-child {margin-top:16px}
+.wrap .data {white-space:normal;min-width:190px;text-align:left;text-wrap:pretty}
+.wrap .amount {font-weight:700;color:var(--gold-soft)}
+.wrap h3+table {margin-top:12px}
