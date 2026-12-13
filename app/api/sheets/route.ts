@@ -1,3 +1,4 @@
+import { summarizeRentPeriods } from "@/lib/rentPeriods";
 import { NextResponse, type NextRequest } from "next/server";
 import { protectedCacheHeaders, requireApiOwner } from "@/lib/apiAuth";
 import { getAuthSetupStatus } from "@/lib/authConfig";
@@ -37,6 +38,7 @@ function selectView(data: ReturnType<typeof parseWorkbook>, view: SheetsView) {
     case "overview":
       return {
         ...data.overview,
+        rentPeriods: summarizeRentPeriods(data.rentCollection),
         dashboardBlocks: {
           summary: data.dashboardBlocks.summary,
           metrics: data.dashboardBlocks.metrics,

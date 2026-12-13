@@ -1,13 +1,34 @@
+import Link from "next/link";
 import { requireOwnerSession } from "@/lib/auth";
+import { getUnitFinanceUpdates } from "@/lib/dailyBrief";
 import { LuxuryShell } from "@/components/LuxuryShell";
 import { RentCollectionView } from "@/components/views/RentCollectionView";
+import { BriefSection } from "@/app/daily-brief/BriefReader";
+
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
 
 export default async function RentCollectionPage() {
   await requireOwnerSession();
-
+  const { state, edition, items } = await getUnitFinanceUpdates();
   return (
-    <LuxuryShell title="Rent Collection Command" subtitle="Monthly rent ledger, payment status, balances, reminders, and verification issues.">
-      <RentCollectionView />
+    <LuxuryShell title="Rent Collection Command" subtitle="Unit updates and monthly ledger history.">
+      <div className="view-stack">
+        <section className="section-block" aria-label="Finance briefing">
+          <div className="section-heading">
+            <div>
+              <p className="eyebrow">Latest published brief{edition ? " · " + edition + " ET" : ""}</p>
+              <h2>Unit finance updates</h2>
+            </div>
+            <Link href="/daily-brief">Command and Staff Brief</Link>
+          </div>
+          {items.length ? <BriefSection title="Finance" rows={items} /> : (
+            <p role="status">{state === "unavailable" ? "The private brief is unavailable." : "No finance updates in the latest edition."}</p>
+          )}
+          <p>Updates reflect the edition above. The ledger below shows a separate reporting period.</p>
+        </section>
+        <RentCollectionView />
+      </div>
     </LuxuryShell>
   );
 }

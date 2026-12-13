@@ -1,20 +1,19 @@
 "use client";
 
 import { useMemo, useState, type CSSProperties } from "react";
-import { AlertTriangle, BarChart3, CheckCircle2, Search, ShieldCheck } from "lucide-react";
+import { AlertTriangle, BarChart3, CheckCircle2, Search } from "lucide-react";
 import { DataTable, type DataTableColumn } from "@/components/DataTable";
 import { EmptyState } from "@/components/DataState";
 import { SectionActionRows, type SectionActionRow } from "@/components/views/SectionActionRows";
 import { SheetsSourcePanel, sheetSourceLabel } from "@/components/SheetsSourcePanel";
 import { StatusBadge } from "@/components/StatusBadge";
-import { localDevelopmentFallbackAllowed, rentRecordToCommandRow } from "@/components/views/liveSheetAdapters";
+import { rentRecordToCommandRow } from "@/components/views/liveSheetAdapters";
 import { useSheetsView } from "@/components/views/useSheetsView";
+import { rentPeriod } from "@/lib/rentPeriods";
 import { formatCurrency } from "@/lib/formatters";
 import {
   monthOptions,
-  monthlyRentTrend,
   percent,
-  rentRows,
   yearOptions,
   type RentCollectionRow,
   type SignalTone
@@ -62,8 +61,8 @@ type RentFilter = {
 };
 
 const defaultFilters: RentFilter = {
-  month: new Intl.DateTimeFormat("en-US", { month: "long" }).format(new Date()),
-  year: new Date().getFullYear(),
+  month: new Intl.DateTimeFormat("en-US", { month: "long", timeZone: "America/New_York" }).format(new Date()),
+  year: Number(new Intl.DateTimeFormat("en-US", { year: "numeric", timeZone: "America/New_York" }).format(new Date())),
   property: "All",
   unit: "All",
   status: "All",
@@ -74,46 +73,6 @@ const defaultFilters: RentFilter = {
   ledgerConflictOnly: false,
   search: ""
 };
-
-const actionQueue = [
-  {
-    title: "Unit 1 Greg Mckinney",
-    detail: "Confirm May 20 / May 30 payment arrangement payments.",
-    tone: "yellow" as SignalTone
-  },
-  {
-    title: "Unit 2 Marc Gosselin",
-    detail: "Verify RentRedi ledger discrepancy before any escalation.",
-    tone: "yellow" as SignalTone
-  },
-  {
-    title: "Unit 4 Kevin Royster",
-    detail: "Verify balance and Section 8 status before notice action.",
-    tone: "red" as SignalTone
-  },
-  {
-    title: "Unit A Lacourtney Martin",
-    detail: "Verify HAP / Section 8 payment.",
-    tone: "yellow" as SignalTone
-  },
-  {
-    title: "Unit 7 Alexandrea McCurdy",
-    detail: "Verify UPMC May rent issue.",
-    tone: "yellow" as SignalTone
-  },
-  {
-    title: "4-unit property manager report",
-    detail: "Verify PM data if needed.",
-    tone: "green" as SignalTone
-  }
-];
-
-const blockedWarnings = [
-  "Do not escalate Unit 2 until ledger conflict is verified.",
-  "Do not escalate Unit A until HAP payment status is verified.",
-  "Do not serve/escalate Unit 4 until Section 8 and ledger are verified.",
-  "Do not close Unit 7 issue until UPMC May rent status is verified."
-];
 
 function classifyPaymentState(row: RentCollectionRow) {
   const status = row.status.toLowerCase();
@@ -151,43 +110,19 @@ function verificationFlag(row: RentCollectionRow) {
 function ownerAction(row: RentCollectionRow) {
   const flag = verificationFlag(row);
 
-  if (row.tenant === "Greg Mckinney") {
-    return "Confirm May 20 / May 30 arrangement payments before escalation.";
-  }
   if (flag === "Ledger conflict") {
     return "Verify RentRedi ledger discrepancy.";
-  }
-  if (row.tenant === "Kevin Royster") {
-    return "Verify balance and Section 8 status before notice action.";
   }
   if (flag === "Section 8 / HAP") {
     return "Verify HAP / Section 8 payment proof.";
   }
   if (flag === "UPMC unresolved") {
-    return "Verify UPMC May rent issue.";
+    return "Verify UPMC rent allocation for this period.";
   }
   if (row.balance > 0) {
     return "Follow up remaining balance after ledger review.";
   }
   return "No owner action needed.";
-}
-
-function parseRowMonthYear(row: RentCollectionRow) {
-  const normalizedMonth = row.month.trim();
-  const matchedMonth = monthOptions.find((month) => normalizedMonth.toLowerCase().startsWith(month.toLowerCase()));
-  const matchedYear = normalizedMonth.match(/\b(20\d{2}|19\d{2})\b/)?.[1];
-
-  if (matchedMonth && matchedYear) {
-    return {
-      month: matchedMonth,
-      year: Number(matchedYear)
-    };
-  }
-
-  return {
-    month: normalizedMonth,
-    year: Number.NaN
-  };
 }
 
 function collectionTone(row: RentCollectionRow) {
@@ -211,20 +146,6 @@ function collectionTone(row: RentCollectionRow) {
 }
 
 function monthlyRentForRow(row: RentCollectionRow) {
-  if (row.property === "7-Unit") {
-    const rentByUnit: Record<string, number> = {
-      "Unit 1": 1000,
-      "Unit 2": 1350,
-      "Unit 3": 1350,
-      "Unit 4": 1350,
-      "Unit 5": 1350,
-      "Unit 6": 1000,
-      "Unit 7": 1000
-    };
-
-    return rentByUnit[row.unit] ?? row.rentDue;
-  }
-
   return row.rentDue;
 }
 
@@ -247,13 +168,13 @@ function RentKpiCards({ rows }: { rows: RentCollectionRow[] }) {
   const unitsWithBalance = rows.filter((row) => row.balance > 0).length;
   const verificationIssues = rows.filter((row) => verificationFlag(row) !== "Clear").length;
   const kpis = [
-    { label: "Total Projected Rent", value: liveMoney(totals.projected), helper: "Current sheet rows", tone: Number.isFinite(totals.projected) ? "green" as SignalTone : "yellow" as SignalTone },
+    { label: "Total Projected Rent", value: liveMoney(totals.projected), helper: "Selected ledger rows", tone: Number.isFinite(totals.projected) ? "green" as SignalTone : "yellow" as SignalTone },
     { label: "Total Rent Collected", value: liveMoney(totals.collected), helper: `${livePercent(collectionRate)} collection rate`, tone: collectionRate >= 1 ? "green" as SignalTone : "yellow" as SignalTone },
-    { label: "Total Balance", value: liveMoney(totals.balance), helper: "Balances and verification issues remain", tone: totals.balance > 0 ? "red" as SignalTone : "green" as SignalTone },
+    { label: "Total Balance", value: liveMoney(totals.balance), helper: "Selected ledger period", tone: totals.balance > 0 ? "red" as SignalTone : "green" as SignalTone },
     { label: "Total Late Fees", value: liveMoney(totals.lateFees), helper: "Late fee total in ledger", tone: totals.lateFees > 0 ? "yellow" as SignalTone : "green" as SignalTone },
     { label: "Collection Rate", value: livePercent(collectionRate), helper: "Collected / projected", tone: collectionRate >= 1 ? "green" as SignalTone : collectionRate > 0.5 ? "yellow" as SignalTone : "red" as SignalTone },
-    { label: "Units Paid", value: String(paidUnits), helper: "Rows with zero balance", tone: "green" as SignalTone },
-    { label: "Units With Balance", value: String(unitsWithBalance), helper: "Needs follow-up or verification", tone: unitsWithBalance > 0 ? "red" as SignalTone : "green" as SignalTone },
+    { label: "Rows Paid", value: String(paidUnits), helper: "Rows with zero balance", tone: "green" as SignalTone },
+    { label: "Rows With Balance", value: String(unitsWithBalance), helper: "Needs follow-up or verification", tone: unitsWithBalance > 0 ? "red" as SignalTone : "green" as SignalTone },
     { label: "Verification Issues", value: String(verificationIssues), helper: "Ledger, HAP, UPMC, or arrangement checks", tone: verificationIssues > 0 ? "yellow" as SignalTone : "green" as SignalTone }
   ];
 
@@ -283,12 +204,12 @@ function RentCommandHeader({
     <section className="rent-command-header">
       <div>
         <p className="eyebrow">{sourceLabel}</p>
-        <h2>Rent Collection Command</h2>
-        <p>Monthly rent ledger, payment status, balances, reminders, and verification issues.</p>
+        <h2>Ledger history · {filters.month} {filters.year}</h2>
+        <p>Totals reflect only matching rows. A missing month does not establish a zero balance.</p>
         <div className="hero-source-strip">
           <span>{sourceLabel}</span>
           <span>Read-only display</span>
-          <span>Google Sheets is the preferred live source</span>
+          <span>Ledger records for {filters.month} {filters.year}</span>
         </div>
       </div>
       <div className="rent-period-filter">
@@ -301,47 +222,9 @@ function RentCommandHeader({
         <label>
           <span>Year</span>
           <select value={filters.year} onChange={(event) => onFiltersChange({ ...filters, year: Number(event.target.value) })}>
-            {yearOptions.map((option) => <option key={option} value={option}>{option}</option>)}
+            {Array.from(new Set([defaultFilters.year, ...yearOptions])).map((option) => <option key={option} value={option}>{option}</option>)}
           </select>
         </label>
-      </div>
-    </section>
-  );
-}
-
-function RentHealthEvaluation() {
-  return (
-    <section className="section-block rent-health-panel">
-      <div className="section-heading">
-        <div>
-          <p className="eyebrow">Command Evaluation</p>
-          <h2>Rent health: Watch</h2>
-        </div>
-        <StatusBadge label="Verification Required" />
-      </div>
-      <p>
-        May 2026 rent collection is above 50%, but not fully green because balances and verification items remain across payment
-        arrangements, ledger conflicts, Section 8/HAP, and UPMC payment status.
-      </p>
-      <div className="rent-cause-grid">
-        {[
-          "Unit 1 Greg Mckinney payment arrangement / verify ledger",
-          "Unit 2 Marc Gosselin ledger discrepancy",
-          "Unit 4 Kevin Royster late / Section 8 review",
-          "4-Unit Unit A Lacourtney Martin HAP verification",
-          "Unit 7 UPMC unresolved issue"
-        ].map((item) => (
-          <article key={item}>
-            <AlertTriangle size={16} aria-hidden />
-            <span>{item}</span>
-          </article>
-        ))}
-      </div>
-      <div className="rent-owner-actions">
-        <span>Owner next actions</span>
-        <ul>
-          {actionQueue.map((item) => <li key={item.title}>{item.title}: {item.detail}</li>)}
-        </ul>
       </div>
     </section>
   );
@@ -485,13 +368,10 @@ function TenantPaymentProgress({ rows }: { rows: RentCollectionRow[] }) {
 
 function RentCharts({ rows }: { rows: RentCollectionRow[] }) {
   const totals = totalsForRows(rows);
-  const projectedYtd = localDevelopmentFallbackAllowed ? monthlyRentTrend.reduce((total, row) => total + row.projected, 0) : 0;
-  const collectedYtd = localDevelopmentFallbackAllowed ? monthlyRentTrend.reduce((total, row) => total + row.collected, 0) : 0;
 
   return (
     <section className="rent-chart-grid">
-      <PaidProjectedChart title="Current Rows Paid vs Projected" projected={totals.projected} collected={totals.collected} />
-      {localDevelopmentFallbackAllowed ? <PaidProjectedChart title="Year-to-Date Paid vs Projected" projected={projectedYtd} collected={collectedYtd} /> : null}
+      <PaidProjectedChart title="Selected Rows Paid vs Projected" projected={totals.projected} collected={totals.collected} />
       <BalanceByUnitChart rows={rows} />
       <CollectionRateGauge rows={rows} />
     </section>
@@ -599,9 +479,9 @@ function RentFilters({
 }
 
 function matchesFilters(row: RentCollectionRow, filters: RentFilter) {
-  const rowPeriod = parseRowMonthYear(row);
+  const rowPeriod = rentPeriod(row.month);
 
-  if (rowPeriod.month !== filters.month || rowPeriod.year !== filters.year) {
+  if (!rowPeriod || rowPeriod.month !== filters.month || rowPeriod.year !== filters.year) {
     return false;
   }
 
@@ -643,8 +523,8 @@ const columns: DataTableColumn<RentCollectionRow>[] = [
   { key: "rentDue", header: "Rent Due", render: (row) => liveMoney(row.rentDue), className: "numeric" },
   { key: "paid", header: "Amount Paid", render: (row) => liveMoney(row.paid), className: "numeric" },
   { key: "balance", header: "Balance", render: (row) => liveMoney(row.balance), className: "numeric" },
-  { key: "dueDate", header: "Due Date", render: (row) => row.dueDate || "May 1" },
-  { key: "datePaid", header: "Date Paid", render: (row) => row.datePaid || "Not paid" },
+  { key: "dueDate", header: "Due Date", render: (row) => row.dueDate || "Not recorded" },
+  { key: "datePaid", header: "Date Paid", render: (row) => row.datePaid || "Not recorded" },
   { key: "method", header: "Payment Method", render: (row) => row.method || "Not set" },
   { key: "lateFee", header: "Late Fee", render: (row) => liveMoney(row.lateFee), className: "numeric" },
   { key: "status", header: "Status", render: (row) => <StatusBadge label={row.status} /> },
@@ -653,54 +533,11 @@ const columns: DataTableColumn<RentCollectionRow>[] = [
   { key: "action", header: "Owner Action", render: (row) => ownerAction(row) }
 ];
 
-function RentActionQueue() {
-  return (
-    <section className="section-block">
-      <div className="section-heading">
-        <div>
-          <p className="eyebrow">Action Queue</p>
-          <h2>Rent Collection Action Queue</h2>
-        </div>
-        <ShieldCheck size={18} aria-hidden />
-      </div>
-      <div className="rent-action-grid">
-        {actionQueue.map((item) => (
-          <article key={item.title} className={`rent-action-card queue-${item.tone}`}>
-            <span>{item.title}</span>
-            <p>{item.detail}</p>
-          </article>
-        ))}
-      </div>
-    </section>
-  );
-}
-
-function BlockedUntilVerified() {
-  return (
-    <section className="section-block rent-blocked-panel">
-      <div className="section-heading">
-        <div>
-          <p className="eyebrow">Blocked Until Verified</p>
-          <h2>Do not escalate before proof checks</h2>
-        </div>
-        <AlertTriangle size={18} aria-hidden />
-      </div>
-      <div className="rent-warning-list">
-        {blockedWarnings.map((warning) => (
-          <article key={warning}>
-            <AlertTriangle size={16} aria-hidden />
-            <span>{warning}</span>
-          </article>
-        ))}
-      </div>
-    </section>
-  );
-}
-
 export function RentCollectionView() {
   const [filters, setFilters] = useState<RentFilter>(defaultFilters);
   const { data, system, error, loading } = useSheetsView<RentPayload>("rent-collection");
-  const rows = useMemo(() => (data?.rows ? data.rows.map(rentRecordToCommandRow) : localDevelopmentFallbackAllowed ? rentRows : []), [data]);
+  const rows = useMemo(() => system?.dataMode === "live" && system.source === "google-sheets-readonly"
+    ? (data?.rows ?? []).map(rentRecordToCommandRow) : [], [data, system]);
   const filteredRows = useMemo(() => rows.filter((row) => matchesFilters(row, filters)), [filters, rows]);
   const sourceLabel = sheetSourceLabel(system, error);
 
@@ -708,9 +545,13 @@ export function RentCollectionView() {
     <div className="view-stack rent-command-page">
       <RentCommandHeader filters={filters} onFiltersChange={setFilters} sourceLabel={sourceLabel} />
       <SheetsSourcePanel system={system} error={error} loading={loading} />
-      <RentKpiCards rows={rows} />
-      <TenantPaymentProgress rows={rows} />
-      <RentCharts rows={rows} />
+      {filteredRows.length ? (
+        <>
+          <RentKpiCards rows={filteredRows} />
+          <TenantPaymentProgress rows={filteredRows} />
+          <RentCharts rows={filteredRows} />
+        </>
+      ) : null}
       <RentFilters filters={filters} onFiltersChange={setFilters} rows={rows} />
 
       <section className="section-block">
@@ -728,13 +569,7 @@ export function RentCollectionView() {
         )}
       </section>
 
-      {localDevelopmentFallbackAllowed ? (
-        <>
-          <RentHealthEvaluation />
-          <BlockedUntilVerified />
-        </>
-      ) : null}
-      <SectionActionRows rows={buildRentActionRows(rows)} />
+      {filteredRows.length && filters.month === defaultFilters.month && filters.year === defaultFilters.year ? <SectionActionRows rows={buildRentActionRows(filteredRows)} /> : null}
     </div>
   );
 }

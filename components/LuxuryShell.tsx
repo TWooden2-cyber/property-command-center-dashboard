@@ -7,6 +7,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Activity,
+  Newspaper,
   ClipboardList,
   Gauge,
   Hammer,
@@ -99,6 +100,7 @@ const navigationGroups = [
     label: "Operations",
     icon: ClipboardList,
     items: [
+      { href: "/daily-brief", label: "Command and Staff Brief", icon: Newspaper },
       { href: "/agent-activity", label: "Agent Activity", icon: Activity },
       { href: "/owner-approvals", label: "Owner Approvals", icon: FileCheck2 },
       { href: "/admin-tasks", label: "Admin Tasks", icon: ClipboardList },

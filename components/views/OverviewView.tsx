@@ -1,45 +1,18 @@
 "use client";
 
-import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import Link from "next/link";
-import { AlertTriangle, CheckCircle2, FolderKanban, ShieldCheck, TrendingUp } from "lucide-react";
-import { EmptyState } from "@/components/DataState";
+import { FolderKanban, ShieldCheck, TrendingUp } from "lucide-react";
 import { SheetsSourcePanel } from "@/components/SheetsSourcePanel";
 import { StatusBadge } from "@/components/StatusBadge";
-import { SectionActionRows, type SectionActionRow } from "@/components/views/SectionActionRows";
-import {
-  localDevelopmentFallbackAllowed
-} from "@/components/views/liveSheetAdapters";
-import {
-  computeDashboardHealth,
-  maintenanceRows,
-  money,
-  monthOptions,
-  monthlyCashflowTrend,
-  monthlyRentTrend,
-  mortgageRows,
-  percent,
-  rentTotals,
-  toneForStatus,
-  yearOptions,
-  type HealthStatus,
-  type SignalTone
-} from "@/lib/propertyCommandCenterData";
 import { useSheetsView } from "@/components/views/useSheetsView";
+import { formatCurrency } from "@/lib/formatters";
+import type { SignalTone } from "@/lib/propertyCommandCenterData";
+import type { RentPeriodSummary } from "@/lib/rentPeriods";
 import type { GoogleProductStatus } from "@/types/googleProducts";
-import type { DashboardBlock, KpiMetric, OverviewData, RiskItem } from "@/types/sheets";
+import type { KpiMetric } from "@/types/sheets";
 
-type OverviewPayload = OverviewData & {
-  dashboardBlocks: Record<string, DashboardBlock>;
-};
-
-type Kpi = {
-  label: string;
-  value: string;
-  helper: string;
-  tone: SignalTone;
-  footer: string;
-};
+type OverviewPayload = { rentPeriods: RentPeriodSummary[]; kpis: KpiMetric[] };
 
 type DriveProductPayload = {
   ok?: boolean;
@@ -56,162 +29,6 @@ type DriveProductDetails = {
   recentIntakeCount?: number | null;
 };
 
-const currentPeriod = {
-  monthName: "May",
-  year: 2026
-};
-
-function overviewKpis(): Kpi[] {
-  const health = computeDashboardHealth();
-  const rentRate = health.rentCollectionRate;
-  const maintenanceCritical = maintenanceRows.some((row) => row.priority === "Critical" && row.status.toLowerCase() !== "complete");
-  const mortgagePaidCurrent = mortgageRows.every((row) => row.currentArrears === 0 && !row.confirmationSaved.toLowerCase().includes("pending"));
-  const mortgagePending = mortgageRows.some((row) => row.confirmationSaved.toLowerCase().includes("pending"));
-  const noi = rentTotals.collected - health.utilityCost - health.maintenanceCost - mortgageRows.reduce((total, row) => total + row.mortgageDueMonthly, 0);
-  const cashflow = rentTotals.collected - health.utilityCost - health.maintenanceCost - mortgageRows.reduce((total, row) => total + row.paidThisMonth, 0);
-
-  return [
-    {
-      label: "Month Total Rent Collected",
-      value: money(rentTotals.collected),
-      helper: `${percent(rentRate)} of projected rent`,
-      tone: rentRate >= 1 ? "green" : rentRate > 0.5 ? "yellow" : "red",
-      footer: rentRate >= 1 ? "100% collected" : rentRate > 0.5 ? "Above 50%, verification needed" : "Under 50%, urgent"
-    },
-    {
-      label: "Month Projected Rent",
-      value: money(rentTotals.projected),
-      helper: `${money(rentTotals.balance)} balance tracked`,
-      tone: rentTotals.balance === 0 ? "green" : rentRate > 0.5 ? "yellow" : "red",
-      footer: rentTotals.balance === 0 ? "No balance tracked" : "Balance remains"
-    },
-    {
-      label: "Month Utility Cost",
-      value: money(health.utilityCost),
-      helper: "Electric and water total",
-      tone: health.utilityCost > 550 ? "red" : "green",
-      footer: health.utilityCost > 550 ? "Over $550 threshold" : "Under $550 threshold"
-    },
-    {
-      label: "Month Maintenance Cost",
-      value: money(health.maintenanceCost),
-      helper: maintenanceCritical ? "Critical maintenance item open" : "No urgent issue",
-      tone: health.maintenanceCost > 500 || maintenanceCritical ? "red" : "green",
-      footer: maintenanceCritical ? "Urgent issue open" : "$500 or under"
-    },
-    {
-      label: "Mortgage Payments Paid",
-      value: money(mortgageRows.reduce((total, row) => total + row.paidThisMonth, 0)),
-      helper: "Posting confirmation status tracked",
-      tone: mortgagePaidCurrent ? "green" : mortgagePending ? "yellow" : "red",
-      footer: mortgagePending ? "Confirmation pending" : mortgagePaidCurrent ? "Paid/current" : "Arrears or unpaid"
-    },
-    {
-      label: "NOI",
-      value: money(noi),
-      helper: "Rent collected minus operating costs and mortgage due",
-      tone: noi > 500 ? "green" : noi >= 0 ? "yellow" : "red",
-      footer: noi > 0 ? "Positive" : noi === 0 ? "Near break-even" : "Negative"
-    },
-    {
-      label: "Month Cashflow",
-      value: money(cashflow),
-      helper: "Includes actual mortgage payments paid this month",
-      tone: cashflow > 500 ? "green" : cashflow >= 0 ? "yellow" : "red",
-      footer: cashflow > 0 ? "Positive" : cashflow === 0 ? "Near break-even" : "Negative"
-    }
-  ];
-}
-
-function KpiTile({ item }: { item: Kpi }) {
-  return (
-    <article className={`kpi-card status-strip ${item.tone}`}>
-      <span>{item.label}</span>
-      <strong>{item.value}</strong>
-      <small>{item.helper}</small>
-      <footer>{item.footer}</footer>
-    </article>
-  );
-}
-
-function HealthCard({ label, status, explanation }: { label: string; status: HealthStatus; explanation: string }) {
-  return (
-    <article className={`health-card health-${toneForStatus(status)}`}>
-      <div>
-        <span>{label}</span>
-        <strong>{status}</strong>
-      </div>
-      <p>{explanation}</p>
-    </article>
-  );
-}
-
-function Section({
-  eyebrow,
-  title,
-  children,
-  icon
-}: {
-  eyebrow: string;
-  title: string;
-  children: ReactNode;
-  icon?: ReactNode;
-}) {
-  return (
-    <section className="section-block">
-      <div className="section-heading">
-        <div>
-          <p className="eyebrow">{eyebrow}</p>
-          <h2>{title}</h2>
-        </div>
-        {icon}
-      </div>
-      {children}
-    </section>
-  );
-}
-
-function FilterBar({
-  month,
-  year,
-  onMonthChange,
-  onYearChange
-}: {
-  month: string;
-  year: number;
-  onMonthChange: (value: string) => void;
-  onYearChange: (value: number) => void;
-}) {
-  return (
-    <section className="command-filter-bar">
-      <div className="dashboard-updated">
-        <span>Display period</span>
-        <strong>{month} {year}</strong>
-      </div>
-      <label>
-        <span>Month</span>
-        <select value={month} onChange={(event) => onMonthChange(event.target.value)}>
-          {monthOptions.map((option) => (
-            <option key={option} value={option}>
-              {option}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label>
-        <span>Year</span>
-        <select value={year} onChange={(event) => onYearChange(Number(event.target.value))}>
-          {yearOptions.map((option) => (
-            <option key={option} value={option}>
-              {option}
-            </option>
-          ))}
-        </select>
-      </label>
-    </section>
-  );
-}
-
 function toneFromRisk(tone?: KpiMetric["tone"]): SignalTone {
   if (tone === "Critical" || tone === "High" || tone === "Watch") return tone === "Watch" ? "yellow" : "red";
   return "green";
@@ -226,214 +43,6 @@ function LiveKpiTile({ item }: { item: KpiMetric }) {
       <p>{item.helper ?? "Live Google Sheets metric"}</p>
       <footer>{item.tone ?? "Live"}</footer>
     </article>
-  );
-}
-
-function LiveRiskGrid({ risks }: { risks: RiskItem[] }) {
-  if (!risks.length) return null;
-
-  return (
-    <section className="health-grid">
-      {risks.map((risk) => (
-        <article key={risk.label} className={`health-card health-${toneFromRisk(risk.level)}`}>
-          <span>{risk.label}</span>
-          <strong>{risk.level}</strong>
-          <p>{risk.summary}</p>
-        </article>
-      ))}
-    </section>
-  );
-}
-
-function parseMoney(value: string) {
-  const numeric = Number(value.replace(/[^0-9.-]/g, ""));
-  return Number.isFinite(numeric) ? numeric : Number.NaN;
-}
-
-function LiveMoneyChart({ kpis }: { kpis: KpiMetric[] }) {
-  const moneyRows = kpis
-    .map((item) => ({ label: item.label, value: parseMoney(item.value), helper: item.helper }))
-    .filter((item) => Number.isFinite(item.value) && item.value > 0)
-    .slice(0, 6);
-  const max = Math.max(...moneyRows.map((item) => item.value), 1);
-
-  if (!moneyRows.length) return null;
-
-  return (
-    <section className="chart-card">
-      <div className="section-heading">
-        <div>
-          <p className="eyebrow">Current Money Picture</p>
-          <h2>Live refresh totals</h2>
-        </div>
-        <TrendingUp size={18} aria-hidden />
-      </div>
-      <div className="command-chart-bars">
-        {moneyRows.map((row) => (
-          <div key={row.label} className="command-chart-row">
-            <span>{row.label}</span>
-            <div className="bar-track">
-              <div className="bar-fill" style={{ "--bar-width": `${Math.max((row.value / max) * 100, 4)}%` } as CSSProperties} />
-            </div>
-            <strong>{money(row.value)}</strong>
-          </div>
-        ))}
-      </div>
-    </section>
-  );
-}
-
-function LiveBlufBrief({ data }: { data?: OverviewPayload }) {
-  const risks = data?.risks ?? [];
-  const warnings = data?.warnings ?? [];
-  const ownerDecision = data?.ownerDecision || "No owner decision is currently flagged in the live refresh packet.";
-  const activeRisks = risks.filter((risk) => risk.level !== "Stable" && risk.level !== "Normal");
-  const bluf = ownerDecision === "None"
-    ? "PMOS is operational. The live workbook is connected, and section details should be reviewed in their tabs instead of the owner overview."
-    : ownerDecision;
-
-  return (
-    <section className="section-block">
-      <div className="section-heading">
-        <div>
-          <p className="eyebrow">BLUF</p>
-          <h2>Owner command summary</h2>
-        </div>
-        <StatusBadge label={activeRisks.length ? "Review" : "Stable"} />
-      </div>
-      <div className="cause-grid">
-        <article>
-          <CheckCircle2 size={17} aria-hidden />
-          <p>{bluf}</p>
-        </article>
-        <article>
-          <AlertTriangle size={17} aria-hidden />
-          <p>
-            {activeRisks.length
-              ? `${activeRisks.length} section signal${activeRisks.length === 1 ? "" : "s"} need review. The detailed work belongs in each section tab.`
-              : "No critical owner-level risk is flagged by the current refresh packet."}
-          </p>
-        </article>
-        <article>
-          <FolderKanban size={17} aria-hidden />
-          <p>
-            {warnings.length
-              ? warnings.slice(0, 2).join(" ")
-              : "The old tracker remains a backup. The refresh workbook is the current data packet for this portal."}
-          </p>
-        </article>
-      </div>
-    </section>
-  );
-}
-
-function findKpi(kpis: KpiMetric[], label: string) {
-  return kpis.find((item) => item.label.toLowerCase() === label.toLowerCase())?.value ?? "not reported";
-}
-
-function openSignal(value: string) {
-  const numeric = Number(value.replace(/[^0-9.-]/g, ""));
-  return Number.isFinite(numeric) && numeric > 0;
-}
-
-function buildCommandStaffRows(data?: OverviewPayload): SectionActionRow[] {
-  const kpis = data?.kpis ?? [];
-  const scheduledRent = findKpi(kpis, "Scheduled Rent");
-  const rentCollected = findKpi(kpis, "Rent Collected");
-  const outstandingRent = findKpi(kpis, "Outstanding Rent");
-  const openMaintenance = findKpi(kpis, "Open Maintenance");
-  const openNotices = findKpi(kpis, "Open Notices");
-  const netCashFlow = findKpi(kpis, "Net Cash Flow");
-  const maintenanceOpen = openSignal(openMaintenance);
-  const noticesOpen = openSignal(openNotices);
-  const rentOutstanding = openSignal(outstandingRent);
-  const permissionWarning = (data?.warnings ?? []).find((warning) => warning.toLowerCase().includes("permission"));
-
-  return [
-    {
-      title: "Rent Collection",
-      bluf: rentOutstanding
-        ? `${outstandingRent} is still open against ${scheduledRent} scheduled rent; ${rentCollected} is currently collected.`
-        : `Rent is showing collected at ${rentCollected} against ${scheduledRent} scheduled.`,
-      issue: "The owner view needs tenant-level collection risk, not just one rent total.",
-      systemicIssue: "RentRedi, Section 8, UPMC, Marcus-account deposits, and manual postings can land in different places before PMOS reconciles them.",
-      recourse: "Use the Rent Collection tab for tenant-by-tenant bars, paid amount, open balance, outside-account payments, and refresh proof.",
-      tone: rentOutstanding ? "red" : "green"
-    },
-    {
-      title: "Maintenance",
-      bluf: maintenanceOpen
-        ? `${openMaintenance} maintenance signal${openMaintenance === "1" ? "" : "s"} need tracking; Unit 2 remains the active proof-heavy item.`
-        : "No open maintenance count is flagged at the owner level.",
-      issue: "Maintenance cannot close until appointment result, vendor scope, approval, cost, photos, and completion proof are clear.",
-      systemicIssue: "Vendor scope, tenant access, Latchel messages, and PMOS proof folders are separate sources unless the refresh packet ties them together.",
-      recourse: "Use the Maintenance tab to track appointment window, vendor, scope, estimate, approval status, completion proof, and next owner trigger.",
-      tone: maintenanceOpen ? "yellow" : "green"
-    },
-    {
-      title: "Utilities",
-      bluf: "Utilities stay in payment-timing review until current balances, due dates, usage, and monthly spend are verified.",
-      issue: "Utility balances can look inflated if account balances are mistaken for this month's expense.",
-      systemicIssue: "Bills, late notices, autopay notices, and usage history arrive through separate utility emails and portals.",
-      recourse: "Use the Utilities tab for account rows, twelve-month usage bars, due dates, and whether tomorrow's utility payment closes the remaining owner approval.",
-      tone: "yellow"
-    },
-    {
-      title: "Legal / Notices",
-      bluf: noticesOpen
-        ? `${openNotices} notice/legal signal${openNotices === "1" ? "" : "s"} need review before any notice or filing action.`
-        : "No active eviction filing is verified at the owner level.",
-      issue: "The legal picture must distinguish unpaid rent, legal move-out, old notices, proof gaps, and active filings.",
-      systemicIssue: "Old tracker rows were stale, so legal has to be rebuilt from current rent, email, and proof links.",
-      recourse: "Use Notices / Evictions for who has a 10-day notice, who should get one, who has legal started, and links to notice proof.",
-      tone: noticesOpen ? "red" : "green"
-    },
-    {
-      title: "Mortgage / Allotments",
-      bluf: "Mortgage status is a cash-control line: confirm posted payments, remaining balance, and allotment setup before calling it done.",
-      issue: "Payment accepted does not always equal lender-posted or arrears-cured.",
-      systemicIssue: "Mortgage proof lives across lender confirmations, bank records, allotment status, and PMOS tracker notes.",
-      recourse: "Use Mortgage / Allotments to verify posted payments, next due date, remaining arrears, and military-paycheck allotment readiness.",
-      tone: "yellow"
-    },
-    {
-      title: "Owner Decisions",
-      bluf: data?.ownerDecision && data.ownerDecision !== "None"
-        ? data.ownerDecision
-        : "Owner decisions should only show items that truly need your approval, not routine routed work.",
-      issue: "Noise, routed maintenance, admin notices, and proof gaps should not sit in the owner-decision lane.",
-      systemicIssue: "If every operational item becomes an owner decision, the command view stops helping you prioritize.",
-      recourse: "Use Owner Approvals only for payment timing, approval gates, amount verification, and high-risk calls that cannot proceed without you.",
-      tone: data?.ownerDecision && data.ownerDecision !== "None" ? "yellow" : "green"
-    },
-    {
-      title: "Calendar / Follow-Ups",
-      bluf: "Follow-ups should carry the five Ws: who, what, when, where, and why, with sensitive case facts kept in PMOS when needed.",
-      issue: "Appointments and due dates can be missed if they are only buried in texts or emails.",
-      systemicIssue: "Google Voice, Gmail, Latchel, utilities, and PMOS all create follow-up signals.",
-      recourse: "Use Calendar / Follow-Ups for due dates, maintenance monitors, utility payment reminders, and owner-triggered callbacks.",
-      tone: "yellow"
-    },
-    {
-      title: "Admin / Data Control",
-      bluf: permissionWarning
-        ? "A Google Sheets permission warning still needs cleanup, even though the portal is reading the refresh data."
-        : "GitHub is restored as the source of truth and the refresh workbook is the current data packet.",
-      issue: "The old local dashboard source drifted away from GitHub, which caused the restored portal to lose layout work.",
-      systemicIssue: "OneDrive/local-only source is fragile. GitHub needs to hold the portal, and Drive/Sheets need to hold PMOS operating data.",
-      recourse: "Keep GitHub as the dashboard source, Drive/Sheets as the PMOS backup packet, and archive old dashboards only after the new portal is visually verified.",
-      tone: permissionWarning ? "red" : "green"
-    }
-  ];
-}
-
-function CommandStaffBrief({ data }: { data?: OverviewPayload }) {
-  return (
-    <SectionActionRows
-      eyebrow="Command and Staff Brief"
-      title="Section-by-section owner briefing"
-      rows={buildCommandStaffRows(data)}
-    />
   );
 }
 
@@ -559,191 +168,69 @@ function OverviewDriveSnapshot() {
   );
 }
 
-function ComparisonChart({ title, projected, collected }: { title: string; projected: number; collected: number }) {
-  const max = Math.max(projected, collected, 1);
-  const bars = [
-    { label: "Projected", value: projected },
-    { label: "Collected", value: collected }
+function PeriodSummary({ period }: { period: RentPeriodSummary }) {
+  const values = [
+    { label: "Scheduled rent", value: period.due },
+    { label: "Recorded payments", value: period.paid },
+    { label: "Recorded balance", value: period.balance }
   ];
-
+  const limit = Math.max(...values.map(x => x.value ?? 0), 1);
   return (
-    <section className="chart-card">
+    <article className="chart-card">
       <div className="section-heading">
         <div>
-          <p className="eyebrow">Chart</p>
-          <h2>{title}</h2>
+          <p className="eyebrow">{period.count} ledger rows</p>
+          <h3>{period.label}</h3>
         </div>
         <TrendingUp size={18} aria-hidden />
       </div>
       <div className="command-chart-bars">
-        {bars.map((bar) => (
-          <div key={bar.label} className="command-chart-row">
-            <span>{bar.label}</span>
+        {values.map(({ label, value }) => (
+          <div key={label} className="command-chart-row">
+            <span>{label}</span>
             <div className="bar-track">
-              <div className="bar-fill" style={{ "--bar-width": `${Math.max((bar.value / max) * 100, 4)}%` } as CSSProperties} />
+              <div className="bar-fill" style={{ "--bar-width": Math.max(0, value ?? 0) / limit * 100 + "%" } as CSSProperties} />
             </div>
-            <strong>{money(bar.value)}</strong>
+            <strong>{value === null ? "Incomplete" : formatCurrency(value)}</strong>
           </div>
         ))}
       </div>
-    </section>
-  );
-}
-
-function YearTrendChart() {
-  const projected = monthlyRentTrend.reduce((total, item) => total + item.projected, 0);
-  const collected = monthlyRentTrend.reduce((total, item) => total + item.collected, 0);
-
-  return <ComparisonChart title="Year Paid vs Projected" projected={projected} collected={collected} />;
-}
-
-function MonthlyCashflowTrendChart() {
-  const maxMagnitude = Math.max(...monthlyCashflowTrend.flatMap((row) => [Math.abs(row.cashflow), Math.abs(row.noi)]), 1);
-  const points = monthlyCashflowTrend.map((row, index) => {
-    const x = monthlyCashflowTrend.length === 1 ? 50 : (index / (monthlyCashflowTrend.length - 1)) * 100;
-    const y = 100 - ((row.noi + maxMagnitude) / (maxMagnitude * 2)) * 100;
-    return `${x},${y}`;
-  });
-
-  return (
-    <Section eyebrow="Cashflow Charts" title="Monthly Cashflow Trend" icon={<TrendingUp size={20} aria-hidden />}>
-      <div className="cashflow-trend-card">
-        <div className="cashflow-chart-area" aria-label="Monthly cashflow bar chart with NOI line trend">
-          <svg className="cashflow-line" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
-            <polyline points={points.join(" ")} />
-          </svg>
-          {monthlyCashflowTrend.map((row) => {
-            const positive = row.cashflow >= 0;
-            const barHeight = Math.max((Math.abs(row.cashflow) / maxMagnitude) * 48, 4);
-            return (
-              <div key={row.month} className="cashflow-month">
-                <div className="cashflow-bar-stage">
-                  <span
-                    className={positive ? "cashflow-bar positive" : "cashflow-bar negative"}
-                    style={{ "--bar-height": `${barHeight}%` } as CSSProperties}
-                  />
-                </div>
-                <strong>{row.month.replace(" 2026", "")}</strong>
-              </div>
-            );
-          })}
-        </div>
-        <div className="cashflow-trend-legend">
-          <span><i className="legend-bar" /> Monthly cashflow bar</span>
-          <span><i className="legend-line" /> NOI line</span>
-        </div>
-        <div className="cashflow-detail-grid">
-          {monthlyCashflowTrend.map((row) => (
-            <article key={row.month} className={row.cashflow >= 0 ? "cashflow-detail positive" : "cashflow-detail negative"}>
-              <span>{row.month}</span>
-              <strong>{money(row.cashflow)}</strong>
-              <dl>
-                <div><dt>Projected</dt><dd>{money(row.projectedRent)}</dd></div>
-                <div><dt>Collected</dt><dd>{money(row.rentCollected)}</dd></div>
-                <div><dt>Utilities</dt><dd>{money(row.utilities)}</dd></div>
-                <div><dt>Maintenance</dt><dd>{money(row.maintenance)}</dd></div>
-                <div><dt>Mortgage Paid</dt><dd>{money(row.mortgagePaid)}</dd></div>
-                <div><dt>NOI</dt><dd>{money(row.noi)}</dd></div>
-              </dl>
-            </article>
-          ))}
-        </div>
-        <p className="cashflow-chart-note">Cashflow is based on dashboard data currently loaded in the operation center.</p>
-      </div>
-    </Section>
+    </article>
   );
 }
 
 export function OverviewView() {
-  const [selectedMonth, setSelectedMonth] = useState(currentPeriod.monthName);
-  const [selectedYear, setSelectedYear] = useState(currentPeriod.year);
   const { data, system, error, loading } = useSheetsView<OverviewPayload>("overview");
-  const health = useMemo(() => computeDashboardHealth(), []);
-  const kpis = useMemo(() => overviewKpis(), []);
-  const hasPeriodData = selectedMonth === currentPeriod.monthName && selectedYear === currentPeriod.year;
-  const isLive = system?.source === "google-sheets-readonly" && system.dataMode === "live";
-  const dataSourceLabel = isLive ? "Live Google Sheets" : "Live data unavailable";
-  const lastRefreshLabel = system?.lastSuccessfulRefresh ? new Date(system.lastSuccessfulRefresh).toLocaleString() : "Not available";
-  const showLocalDevelopmentDashboard = localDevelopmentFallbackAllowed && !isLive;
-
+  const tracker = system?.source === "google-sheets-readonly" && system.dataMode === "live" ? data : null;
+  const counts = tracker?.kpis.filter(item =>
+    ["Open Notices", "Open Maintenance", "Critical Admin Tasks", "Mortgage Allotments Needing Setup", "Filing Prep Scheduled"].includes(item.label)
+  ) ?? [];
   return (
     <div className="view-stack overview-dashboard">
-      {showLocalDevelopmentDashboard ? <FilterBar month={selectedMonth} year={selectedYear} onMonthChange={setSelectedMonth} onYearChange={setSelectedYear} /> : null}
       <SheetsSourcePanel system={system} error={error} loading={loading} />
+      <section className="section-block">
+        <div className="section-heading">
+          <div>
+            <p className="eyebrow">Rent collection history</p>
+            <h2>Ledger by reporting month</h2>
+          </div>
+          <Link href="/rent-collection" className="summary-link-button">View monthly ledger</Link>
+        </div>
+        <p>Each chart uses only that month’s recorded rows. See the Command and Staff Brief above for recent payments and verification gaps.</p>
+        {tracker?.rentPeriods?.length ? (
+          <div className="chart-grid">
+            {tracker.rentPeriods.map(period => <PeriodSummary key={period.label} period={period} />)}
+          </div>
+        ) : <p>{loading ? "Checking available months…" : "No dated ledger records available."}</p>}
+      </section>
+      {counts.length ? (
+        <section className="section-block">
+          <h2>Historical tracker counts</h2>
+          <p>These workbook counts can lag provider records. Use the dated brief for current decisions.</p>
+          <div className="command-kpi-grid">{counts.map(item => <LiveKpiTile key={item.label} item={item} />)}</div>
+        </section>
+      ) : null}
       <OverviewDriveSnapshot />
-
-      {!hasPeriodData && showLocalDevelopmentDashboard ? (
-        <EmptyState title="No data available for this period." message="Choose May 2026 to view the current operation center dashboard." />
-      ) : (
-        <>
-          <section className="command-health-hero">
-            <div>
-              <p className="eyebrow">{dataSourceLabel}</p>
-              <h2>{isLive ? "Live Google Sheets dashboard" : "Live Google Sheets data unavailable"}</h2>
-              <p>
-                {isLive
-                  ? "Current status is read from the PMOS refresh workbook. Detailed operational work lives inside each section page."
-                  : "The production dashboard does not display sample or local static data when live Google Sheets is unavailable."}
-              </p>
-              <div className="hero-source-strip">
-                <span>{dataSourceLabel}</span>
-                <span>Last refreshed: {lastRefreshLabel}</span>
-                <span>Status dashboard</span>
-              </div>
-            </div>
-            {showLocalDevelopmentDashboard ? (
-              <div className={`health-score health-${toneForStatus(health.overallHealth)}`}>
-                <span>Health score</span>
-                <strong>{health.overallHealth}</strong>
-                <small>{percent(health.rentCollectionRate)} rent collected</small>
-              </div>
-            ) : null}
-          </section>
-
-          <section className="command-kpi-grid">
-            {isLive && data?.kpis?.length ? data.kpis.map((item) => <LiveKpiTile key={item.label} item={item} />) : showLocalDevelopmentDashboard ? kpis.map((item) => <KpiTile key={item.label} item={item} />) : null}
-          </section>
-
-          <LiveBlufBrief data={data ?? undefined} />
-          <CommandStaffBrief data={data ?? undefined} />
-
-          {isLive ? <LiveMoneyChart kpis={data?.kpis ?? []} /> : null}
-
-          {isLive && data?.risks?.length ? (
-            <LiveRiskGrid risks={data.risks} />
-          ) : showLocalDevelopmentDashboard ? (
-            <section className="health-grid">
-              {health.signals.map((signal) => (
-                <HealthCard key={signal.label} label={signal.label} status={signal.status} explanation={signal.explanation} />
-              ))}
-            </section>
-          ) : null}
-
-          {showLocalDevelopmentDashboard ? (
-            <Section eyebrow="Cause of increase/decrease" title="Why totals changed" icon={<AlertTriangle size={20} aria-hidden />}>
-              <div className="cause-grid">
-                {health.causes.map((cause) => (
-                  <article key={cause}>
-                    <CheckCircle2 size={17} aria-hidden />
-                    <p>{cause}</p>
-                  </article>
-                ))}
-              </div>
-            </Section>
-          ) : null}
-
-          {showLocalDevelopmentDashboard ? (
-            <>
-              <div className="chart-grid">
-                <ComparisonChart title="Month Paid vs Projected" projected={rentTotals.projected} collected={rentTotals.collected} />
-                <YearTrendChart />
-              </div>
-
-              <MonthlyCashflowTrendChart />
-            </>
-          ) : null}
-        </>
-      )}
     </div>
   );
 }

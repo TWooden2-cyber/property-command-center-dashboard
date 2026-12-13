@@ -1299,3 +1299,18 @@ export async function getWorkbookSnapshot(): Promise<WorkbookSnapshot> {
     }
   };
 }
+
+// Only called from the authenticated server-side brief. Never include the private tab in general snapshots.
+export async function readDailyBriefRows(): Promise<unknown[][]> {
+  if (getDashboardDataMode() !== "live" || !isLiveSheetsConfigured()
+    || getLiveSheetsEnv().spreadsheetId.value !== EXPECTED_GOOGLE_SHEET_ID) {
+    throw new Error("Private brief unavailable.");
+  }
+  const response = await getSheetsClient().spreadsheets.values.get({
+    spreadsheetId: EXPECTED_GOOGLE_SHEET_ID,
+    range: "'PMOS Daily Brief'!A:L",
+    majorDimension: "ROWS",
+    valueRenderOption: "FORMATTED_VALUE"
+  }, { retry: false, timeout: 10000 });
+  return response.data.values ?? [];
+}
