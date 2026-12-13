@@ -6,6 +6,7 @@ import type { Route } from "next";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  Activity,
   ClipboardList,
   Gauge,
   Hammer,
@@ -98,6 +99,7 @@ const navigationGroups = [
     label: "Operations",
     icon: ClipboardList,
     items: [
+      { href: "/agent-activity", label: "Agent Activity", icon: Activity },
       { href: "/owner-approvals", label: "Owner Approvals", icon: FileCheck2 },
       { href: "/admin-tasks", label: "Admin Tasks", icon: ClipboardList },
       { href: "/calendar-follow-ups", label: "Calendar & Follow-Ups", icon: CalendarClock }

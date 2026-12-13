@@ -1,0 +1,142 @@
+[
+  {
+    "id": "001",
+    "name": "PMOS Command Center",
+    "status": "Recorded",
+    "assignment": "Agent activity dashboard",
+    "updatedAt": "2026-12-13T01:25:06.000Z",
+    "stage": "Activity logged",
+    "reference": "AAL-0248",
+    "blocker": ""
+  },
+  {
+    "id": "002",
+    "name": "Intake",
+    "status": "Reviewed",
+    "assignment": "Business source access check",
+    "updatedAt": "2026-12-13T00:23:09.395Z",
+    "stage": "Worker review returned",
+    "reference": "AAL-0236",
+    "blocker": ""
+  },
+  {
+    "id": "003",
+    "name": "Owner Approval",
+    "status": "Blocked",
+    "assignment": "Lease packet review",
+    "updatedAt": "2026-12-13T01:17:51.203Z",
+    "stage": "Review on hold",
+    "reference": "AAL-0246",
+    "blocker": "Check the review in the office queue."
+  },
+  {
+    "id": "004",
+    "name": "Maintenance Oversight",
+    "status": "Reviewed",
+    "assignment": "Business source access check",
+    "updatedAt": "2026-12-13T00:25:22.146Z",
+    "stage": "Worker review returned",
+    "reference": "AAL-0236",
+    "blocker": ""
+  },
+  {
+    "id": "005",
+    "name": "Financial",
+    "status": "Recorded",
+    "assignment": "Payment evidence verification",
+    "updatedAt": "2026-12-13T01:25:04.000Z",
+    "stage": "Completion logged",
+    "reference": "AAL-0247",
+    "blocker": ""
+  },
+  {
+    "id": "006",
+    "name": "Compliance",
+    "status": "Recorded",
+    "assignment": "Payment evidence verification",
+    "updatedAt": "2026-12-13T01:25:04.000Z",
+    "stage": "Completion logged",
+    "reference": "AAL-0247",
+    "blocker": ""
+  },
+  {
+    "id": "007",
+    "name": "Reporting",
+    "status": "Reviewed",
+    "assignment": "Operations checklist",
+    "updatedAt": "2026-12-13T01:07:17.407Z",
+    "stage": "Worker review returned",
+    "reference": "AAL-0243",
+    "blocker": ""
+  },
+  {
+    "id": "008",
+    "name": "Document Control",
+    "status": "Blocked",
+    "assignment": "Lease packet review",
+    "updatedAt": "2026-12-13T01:17:32.995Z",
+    "stage": "Review on hold",
+    "reference": "AAL-0246",
+    "blocker": "Check the review in the office queue."
+  },
+  {
+    "id": "009",
+    "name": "Tenant Relations",
+    "status": "Blocked",
+    "assignment": "Lease packet review",
+    "updatedAt": "2026-12-13T01:18:04.113Z",
+    "stage": "Review on hold",
+    "reference": "AAL-0246",
+    "blocker": "Check the review in the office queue."
+  },
+  {
+    "id": "010",
+    "name": "Leasing and Occupancy",
+    "status": "Blocked",
+    "assignment": "Lease packet review",
+    "updatedAt": "2026-12-13T01:17:17.446Z",
+    "stage": "Review on hold",
+    "reference": "AAL-0246",
+    "blocker": "Check the review in the office queue."
+  },
+  {
+    "id": "011",
+    "name": "Vendor Management",
+    "status": "Reviewed",
+    "assignment": "Business source access check",
+    "updatedAt": "2026-12-13T00:33:03.378Z",
+    "stage": "Worker review returned",
+    "reference": "AAL-0236",
+    "blocker": ""
+  },
+  {
+    "id": "012",
+    "name": "Inspection and Asset Health",
+    "status": "Reviewed",
+    "assignment": "Operations checklist",
+    "updatedAt": "2026-12-13T01:06:09.935Z",
+    "stage": "Worker review returned",
+    "reference": "AAL-0243",
+    "blocker": ""
+  },
+  {
+    "id": "013",
+    "name": "Legal and Enforcement",
+    "status": "Reviewed",
+    "assignment": "Operations checklist",
+    "updatedAt": "2026-12-13T01:06:58.488Z",
+    "stage": "Worker review returned",
+    "reference": "AAL-0243",
+    "blocker": ""
+  },
+  {
+    "id": "014",
+    "name": "Business Intelligence",
+    "status": "Reviewed",
+    "assignment": "Business source access check",
+    "updatedAt": "2026-12-13T00:36:21.447Z",
+    "stage": "Worker review returned",
+    "reference": "AAL-0236",
+    "blocker": ""
+  }
+]
