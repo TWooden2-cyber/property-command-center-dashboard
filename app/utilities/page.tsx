@@ -1,13 +1,25 @@
+import "server-only";
+import { unstable_noStore as noStore } from "next/cache";
 import { requireOwnerSession } from "@/lib/auth";
 import { LuxuryShell } from "@/components/LuxuryShell";
 import { UtilitiesView } from "@/components/views/UtilitiesView";
+import { readOwnerHistory } from "@/lib/googleSheets";
+import { parseUtilities } from "@/lib/utilityModel";
+
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+export const metadata = { robots: {index:false, follow:false} };
 
 export default async function UtilitiesPage() {
   await requireOwnerSession();
-
+  noStore();
+  const [history,accounts] = await Promise.all([
+    readOwnerHistory("history").catch(() => []),
+    readOwnerHistory("accounts").catch(() => [])
+  ]);
   return (
-    <LuxuryShell title="Utilities Command" subtitle="Utility usage, account setup, payment proof, paperless/autopay status, and due-date controls">
-      <UtilitiesView />
+    <LuxuryShell title="Utilities" subtitle="Service costs, usage and payment follow-up">
+      <UtilitiesView data={parseUtilities(history, accounts)} />
     </LuxuryShell>
   );
 }

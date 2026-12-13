@@ -78,6 +78,7 @@ const navigationGroups = [
     items: [
       { href: "/rent-collection", label: "Rent Collection", icon: ReceiptText },
       { href: "/utilities", label: "Utilities", icon: Zap },
+      { href: "/reports", label: "Courtney History", icon: ReceiptText },
       { href: "/expenses", label: "Expenses / NOI", icon: DollarSign },
       { href: "/mortgage-arrears", label: "Mortgage & Arrears", icon: Landmark }
     ]
@@ -121,7 +122,6 @@ const hiddenSidebarRoutes = new Set([
   "/drive-readonly",
   "/final-integration",
   "/gmail-follow-ups",
-  "/reports",
   "/live-readiness",
   "/real-data-cleanup",
   "/operations-readiness"
