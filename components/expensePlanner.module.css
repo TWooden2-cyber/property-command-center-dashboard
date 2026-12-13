@@ -1,0 +1,34 @@
+.planner {border:1px solid var(--gold);border-radius:18px;background:linear-gradient(140deg,#232018,#111816);padding:clamp(12px,2.4vw,28px);scroll-margin-top:80px}
+.planner .date {color:var(--gold-soft);font-size:16px;margin-bottom:8px}
+.head,.buttons,.pair,.item label {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px}
+.planner .buttons {justify-content:flex-start;margin:18px 0}
+.planner button {font-size:16px;white-space:normal;max-width:100%;text-align:left}
+.planner button[aria-pressed=true],.planner button:hover {border-color:var(--gold);background:#c9a45120;color:var(--cream)}
+.planner p {font-size:16px;line-height:1.55;color:var(--cream-muted);margin:14px 0}
+.columns,.summaries {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,365px),1fr));gap:14px}
+.planner .summaries {grid-template-columns:repeat(auto-fit,minmax(min(100%,218px),1fr))}
+.property,.summaries>div {border:1px solid var(--line);background:#141512;border-radius:14px;padding:clamp(14px,1.8vw,22px);min-width:0;overflow-wrap:anywhere}
+.summaries span {font-size:16px}
+.summaries strong {font-size:clamp(26px,2.4vw,35px)}
+.property h3 {font-size:24px;margin-bottom:20px}
+.pair,.pair b,.property label {font-size:18px;color:var(--text);line-height:1.5}
+.planner .pair {margin:6px 0}
+.planner .group h4,.group h4 b {font-size:20px;color:var(--gold-soft);margin:14px 0}
+.group,.item,.total {border-top:1px solid var(--line)}
+.item {padding:13px 0}
+.item label {font-weight:600}
+.item label input {width:125px;font-size:18px;text-align:right;color:var(--text);background:var(--charcoal-soft)}
+.item label input::placeholder {color:var(--cream);opacity:1}
+.property small {font-size:15px;line-height:1.5}
+.planner .item summary {font-size:14px;color:var(--gold-soft);font-weight:500;padding:5px 0}
+.planner .total {padding-top:14px}
+.total strong {font-size:26px}
+.planner .panel {scroll-margin-top:80px;margin:14px 0 0;border:1px solid var(--line);padding:0 16px;border-radius:12px;background:var(--panel)}
+.planner .panel>summary,.planner .group>summary {display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;font-size:clamp(18px,2vw,22px);line-height:1.5;padding:16px 0}
+.planner .panel>summary::before,.planner .group>summary::before {content:"▸";color:var(--gold-soft)}
+.planner .panel[open]>summary::before,.planner .group[open]>summary::before {content:"▾"}
+.planner summary b {margin-left:auto;color:var(--gold-soft);font-size:18px}
+.planner .panel[open] {padding-bottom:18px}
+.planner .group>summary {font-size:18px}
+.planner summary:focus-visible {outline:2px solid var(--gold-soft)}
+.summaries h3 {margin-bottom:8px}
