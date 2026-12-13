@@ -1,3 +1,4 @@
+import { PropertyUpdates } from "@/components/PropertyUpdates";
 import { requireOwnerSession } from "@/lib/auth";
 import { LuxuryShell } from "@/components/LuxuryShell";
 import { DailyBriefPanel } from "./DailyBriefPanel";
@@ -11,6 +12,7 @@ export default async function DailyBriefPage({ searchParams }: { searchParams: {
   return (
     <LuxuryShell title="Command and Staff Brief" subtitle="Calendar, utilities and unit updates from the latest available owner reports.">
       <DailyBriefPanel requested={searchParams.edition} />
+      {!searchParams.edition && <PropertyUpdates department="Intelligence" />}
     </LuxuryShell>
   );
 }

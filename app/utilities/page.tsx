@@ -1,3 +1,4 @@
+import { PropertyUpdates } from "@/components/PropertyUpdates";
 import "server-only";
 import { unstable_noStore as noStore } from "next/cache";
 import { requireOwnerSession } from "@/lib/auth";
@@ -19,6 +20,7 @@ export default async function UtilitiesPage() {
   ]);
   return (
     <LuxuryShell title="Utilities" subtitle="Service costs, usage and payment follow-up">
+      <PropertyUpdates department="Utilities" />
       <UtilitiesView data={parseUtilities(history, accounts)} />
     </LuxuryShell>
   );

@@ -1,3 +1,4 @@
+import { PropertyUpdates } from "@/components/PropertyUpdates";
 import { requireOwnerSession } from "@/lib/auth";
 import { LuxuryShell } from "@/components/LuxuryShell";
 import { MaintenanceView } from "@/components/views/MaintenanceView";
@@ -7,6 +8,7 @@ export default async function MaintenancePage() {
 
   return (
     <LuxuryShell title="Maintenance Command" subtitle="Open work orders, health/safety issues, vendor status, proof tracking, tenant updates, and completion verification.">
+      <PropertyUpdates department="Maintenance" />
       <details id="maintenance-workflow" style={{ marginBottom: 24, padding: 20, border: "1px solid #64748b", borderRadius: 16 }}>
         <summary style={{ cursor: "pointer", fontSize: 22, fontWeight: 700 }}>Maintenance Workflow</summary>
         <p>228 Reifert · Intake, repair routing, three quotes, owner approval, and vendor contacts.</p>

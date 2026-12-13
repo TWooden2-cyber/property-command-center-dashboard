@@ -1316,14 +1316,14 @@ export async function readDailyBriefRows(): Promise<unknown[][]> {
 }
 
 // Private owner inputs stay out of the general-purpose dashboard snapshots.
-export async function readOwnerHistory(table: "history" | "accounts" | "courtney"): Promise<unknown[][]> {
+export async function readOwnerHistory(table: "history" | "accounts" | "courtney" | "updates"): Promise<unknown[][]> {
   if (getDashboardDataMode() !== "live" || !getLiveSheetsEnv().clientEmail.detected || !hasValidPrivateKeyFormat(getPrivateKey())) {
     throw new Error("OWNER_HISTORY_UNAVAILABLE");
   }
   const history = table !== "accounts";
   const response = await getSheetsClient().spreadsheets.values.get({
     spreadsheetId: EXPECTED_GOOGLE_SHEET_ID,
-    range: table === "courtney" ? "'PMOS Courtney History'!A:O" : history ? "'PMOS Utility History'!A:L" : "'Utilities'!A:Y",
+    range: table === "updates" ? "'PMOS Property Updates'!A:L" : table === "courtney" ? "'PMOS Courtney History'!A:O" : history ? "'PMOS Utility History'!A:L" : "'Utilities'!A:Y",
     majorDimension: "ROWS",
     valueRenderOption: history ? "UNFORMATTED_VALUE" : "FORMATTED_VALUE"
   }, { retry: false, timeout: 10000 });
