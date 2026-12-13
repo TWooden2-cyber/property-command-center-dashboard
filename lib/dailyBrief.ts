@@ -13,6 +13,8 @@ export type BriefEdition = {
 };
 export type DailyBrief = {
   checkedAt: string;
+  source?: "live" | "snapshot";
+  issue?: string;
   state: "ready" | "empty" | "unavailable";
   editions: BriefEdition[];
   latest: BriefEdition | null;
@@ -70,18 +72,54 @@ export function parseDailyBrief(rows: unknown[][], now: Date): DailyBrief {
   return { checkedAt, state: editions.length ? "ready" : "empty", editions, latest: editions[0] ?? null };
 }
 
+function readerIssue(error: unknown): string {
+  const failure = error as { message?: string; code?: string; response?: { status?: number } } | null;
+  if (failure?.message === "BRIEF_READER_UNAVAILABLE") return "The private Sheets reader is not configured.";
+  const code = Number(failure?.response?.status ?? failure?.code);
+  if (code === 400) return "The brief tab or range could not be read.";
+  if (code === 401 || code === 403) return "Google denied access to the brief workbook.";
+  if (code === 404) return "The brief workbook was unavailable to this reader.";
+  if (code === 429) return "The Google Sheets request limit was reached.";
+  if (failure?.code === "ETIMEDOUT") return "The brief request timed out.";
+  return "The live brief could not be retrieved.";
+}
+
+function verifiedSnapshot(now: Date, issue: string): DailyBrief {
+  const unavailable: DailyBrief = { checkedAt: now.toISOString(), state: "unavailable", editions: [], latest: null, issue };
+  try {
+    const raw = process.env.PMOS_VERIFIED_BRIEF_SNAPSHOT;
+    if (!raw) return unavailable;
+    const rows: unknown = JSON.parse(raw);
+    if (!Array.isArray(rows) || rows.length !== 45 || !rows.every(r =>
+      Array.isArray(r) && r.length === columns.length && r.every(cell => typeof cell === "string")
+    )) return unavailable;
+    const snapshot = parseDailyBrief([[...columns], ...rows], now);
+    if (!snapshot.latest || snapshot.editions.length !== 1) return unavailable;
+    const items = snapshot.latest.sections.flatMap(section => section.items);
+    const staff = items.filter(row => row.section.toLowerCase() === "staff");
+    const ids = new Set(staff.map(row => row.subject.match(/^(00[1-9]|01[0-4])\s/)?.[1]));
+    if (items.length !== rows.length || staff.length !== 14 || ids.size !== 14 || ids.has(undefined)) return unavailable;
+    return { ...snapshot, source: "snapshot", issue };
+  } catch {
+    return unavailable;
+  }
+}
+
 export async function getDailyBrief(): Promise<DailyBrief> {
   await requireOwnerSession();
   noStore();
   try {
-    return parseDailyBrief(await readDailyBriefRows(), new Date());
-  } catch {
-    return { checkedAt: new Date().toISOString(), state: "unavailable", editions: [], latest: null };
+    const live = parseDailyBrief(await readDailyBriefRows(), new Date());
+    return live.state === "unavailable"
+      ? verifiedSnapshot(new Date(), "The live brief did not pass validation.")
+      : { ...live, source: "live" };
+  } catch (error) {
+    return verifiedSnapshot(new Date(), readerIssue(error));
   }
 }
 
 export async function getUnitFinanceUpdates() {
-  const { state, latest } = await getDailyBrief();
+  const { state, latest, source, issue } = await getDailyBrief();
   const items = latest?.sections.filter(({ title }) => title.toLowerCase() === "finance").flatMap(section => section.items) ?? [];
-  return { state, edition: latest?.edition, items };
+  return { state, edition: latest?.edition, items, source, issue };
 }

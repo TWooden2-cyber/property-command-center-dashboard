@@ -24,7 +24,8 @@ const deps = {
     return data;
   }}
 };
-vm.runInNewContext(outputText, { exports, require: name => deps[name] });
+const env = {};
+vm.runInNewContext(outputText, { exports, process: { env }, require: name => deps[name] });
 const { parseDailyBrief, getDailyBrief, getUnitFinanceUpdates } = exports;
 await assert.rejects(getDailyBrief, /Redirect/);
 assert.equal(reads, 0);
@@ -69,3 +70,26 @@ assert.equal(summaries[1].due, 3.12);
 assert.equal(summaries[2].due, 4);
 assert.equal(periods.rentPeriod("2026-13"), null);
 console.log("Rent KPI month isolation and missing-data tests passed.");
+const saved = Array.from({ length: 45 }, (_, i) => [
+  "2000-01-01 09:17", "2000-01-01T14:17:00Z", i < 14 ? "Staff" : "Finance",
+  "", "", "Review", String(i + 1).padStart(3, "0") + " Test", "", "", "", "", ""
+]);
+env.PMOS_VERIFIED_BRIEF_SNAPSHOT = JSON.stringify(saved);
+loggedIn = false;
+await assert.rejects(getDailyBrief, /Redirect/);
+loggedIn = true;
+const fallback = await getDailyBrief();
+assert.equal(fallback.source, "snapshot");
+assert.equal(fallback.latest.slot, "09:17");
+assert.equal((await getUnitFinanceUpdates()).source, "snapshot");
+assert(!JSON.stringify(fallback).includes("sensitive"));
+data = [headers, saved[0]];
+assert.equal((await getDailyBrief()).source, "live");
+data = null;
+env.PMOS_VERIFIED_BRIEF_SNAPSHOT = JSON.stringify(saved.slice(1));
+assert.equal((await getDailyBrief()).state, "unavailable");
+env.PMOS_VERIFIED_BRIEF_SNAPSHOT = JSON.stringify([...saved.slice(1), saved[2]]);
+assert.equal((await getDailyBrief()).state, "unavailable");
+env.PMOS_VERIFIED_BRIEF_SNAPSHOT = "malformed";
+assert.equal((await getDailyBrief()).state, "unavailable");
+console.log("Protected snapshot, validation and live precedence passed.");

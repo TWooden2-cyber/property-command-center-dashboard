@@ -1302,9 +1302,9 @@ export async function getWorkbookSnapshot(): Promise<WorkbookSnapshot> {
 
 // Only called from the authenticated server-side brief. Never include the private tab in general snapshots.
 export async function readDailyBriefRows(): Promise<unknown[][]> {
-  if (getDashboardDataMode() !== "live" || !isLiveSheetsConfigured()
-    || getLiveSheetsEnv().spreadsheetId.value !== EXPECTED_GOOGLE_SHEET_ID) {
-    throw new Error("Private brief unavailable.");
+  // The main dashboard can use the separate refresh tracker. Never follow its ID for the owner's brief.
+  if (getDashboardDataMode() !== "live" || !getLiveSheetsEnv().clientEmail.detected || !hasValidPrivateKeyFormat(getPrivateKey())) {
+    throw new Error("BRIEF_READER_UNAVAILABLE");
   }
   const response = await getSheetsClient().spreadsheets.values.get({
     spreadsheetId: EXPECTED_GOOGLE_SHEET_ID,

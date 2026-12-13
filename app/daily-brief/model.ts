@@ -29,7 +29,7 @@ export function editionModel(feed: DailyBrief) {
   const slots = schedule.map(s => {
     const key = day + " " + s.slot;
     const exists = feed.editions.some(e => e.edition === key);
-    const state = key > now ? "Upcoming" : feed.state === "unavailable" ? "Unknown" : exists ? "Available" : "Missing";
+    const state = key > now ? "Upcoming" : feed.state === "unavailable" ? "Unknown" : exists ? "Available" : feed.source === "snapshot" ? "Unknown" : "Missing";
     return { ...s, key, state };
   });
   const due = slots.filter(s => s.key <= now).at(-1)?.key ?? previous.toISOString().slice(0, 10) + " 18:30";

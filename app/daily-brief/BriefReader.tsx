@@ -72,10 +72,11 @@ export function BriefReader({ feed, compact = false, requested }: {
     document.getElementById("brief-agenda")?.scrollIntoView({ block: "start" });
   }
   const historical = !!edition && edition.edition !== feed.latest?.edition;
-  const warning = feed.state === "unavailable" ? "Brief source unavailable. The schedule below cannot confirm publication."
+  const warning = feed.state === "unavailable" ? "Brief source unavailable. Publication times could not be verified."
     : !edition ? "No published brief is available yet."
     : selection && !current ? "This edition is unavailable. Showing the latest available brief."
     : historical ? "Viewing an earlier edition. Check the latest before acting."
+    : stale && feed.source === "snapshot" ? "This saved copy predates the " + due + " ET edition."
     : stale ? "The " + due + " ET edition is missing. Showing the previous report."
     : "";
   const empty = !edition && !compact;
@@ -114,8 +115,8 @@ export function BriefReader({ feed, compact = false, requested }: {
       </div>
       <div className={s.bar}>
         <div role="status">
-          {edition && <strong>{historical ? "Earlier" : "Latest"} · {edition.edition} ET</strong>}
-          <small>{edition && <>Latest entry {timestamp(edition.publishedAt)} · </>}Checked {timestamp(feed.checkedAt)}</small>
+          {edition && <strong>{feed.source === "snapshot" ? "Saved copy" : historical ? "Earlier" : "Latest"} · {edition.edition} ET</strong>}
+          <small>{edition && <>Last entry {timestamp(edition.publishedAt)} · </>}Checked {timestamp(feed.checkedAt)}</small>
         </div>
         {!!feed.latest && (
           <label className={s.select}>
@@ -128,7 +129,8 @@ export function BriefReader({ feed, compact = false, requested }: {
           </label>
         )}
       </div>
-      {warning && <p className={s.alert}>{warning}</p>}
+      {feed.source === "snapshot" && <p role="status" className={s.alert}>Saved edition only. {feed.issue || "Live updates are unavailable."} Changes since this edition are unverified.</p>}
+      {warning && <p className={s.alert}>{warning} {feed.state === "unavailable" && feed.issue}</p>}
       {compact && edition && <p className={s.summary}>
         <strong>{entries} of 14 roles reported</strong>
         <span>{decisions.length} items for review</span>

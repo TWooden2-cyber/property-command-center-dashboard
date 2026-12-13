@@ -53,6 +53,9 @@ assert.ok(report.indexOf("Utilities summary") < report.indexOf("Finance summary"
 assert.match(report, /Unit 1/);
 assert.doesNotMatch(report, /<script>/);
 assert.match(report, /&lt;script&gt;/);
+const saved = render({feed:{...feed,source:"snapshot",issue:"Source offline."}});
+for (const word of ["Saved edition only.", "Source offline.", "This saved copy predates", "Saved copy · 2026-12-12", "Unknown"]) assert.ok(saved.includes(word),word);
+assert.doesNotMatch(saved,/edition is missing/);
 const home = render({compact:true});
 for (const text of ["Full brief", "6:30 AM", "12:30 PM", "6:30 PM", "Upcoming", "Missing"]) assert.ok(home.includes(text));
 for (const state of ["empty", "unavailable"]) {
