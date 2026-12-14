@@ -1,8 +1,8 @@
-import { Suspense } from "react";
+import { type ReactNode, Suspense } from "react";
 import { getDailyBrief } from "@/lib/dailyBrief";
 import { BriefReader } from "./BriefReader";
 
-type PanelProps = { compact?: boolean; requested?: string };
+type PanelProps = { compact?: boolean; requested?: string; supportingReports?: ReactNode };
 
 async function OwnerBrief(props: PanelProps) {
   const feed = await getDailyBrief();

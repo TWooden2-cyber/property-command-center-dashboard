@@ -10,9 +10,10 @@ export const metadata = { title: "Command and Staff Brief | Owner Command", robo
 export default async function DailyBriefPage({ searchParams }: { searchParams: { edition?: string } }) {
   await requireOwnerSession();
   return (
-    <LuxuryShell title="Command and Staff Brief" subtitle="Calendar, utilities and unit updates from the latest available owner reports.">
-      <DailyBriefPanel requested={searchParams.edition} />
-      {!searchParams.edition && <PropertyUpdates department="Intelligence" />}
+    <LuxuryShell title="Command and Staff Brief" subtitle="Decisions ready for review and open work by responsible agent.">
+      <DailyBriefPanel requested={searchParams.edition} supportingReports={
+        !searchParams.edition && <details><summary>Supporting property reports</summary><PropertyUpdates department="Intelligence" /></details>
+      } />
     </LuxuryShell>
   );
 }
